@@ -2,6 +2,8 @@
 
 Does dense Qwen3-4B at Q6_K answer more questions correctly than Qwen3-1.7B at BF16 on an 8 GiB RTX 4060 Laptop GPU? The two artifacts are expected to occupy similar storage. Peak device memory, placement and throughput are empirical outcomes.
 
+In the [sampled benchmark](results/sampled/README.md), 4B Q6_K scored **14.0 percentage points higher on HellaSwag** and **18.5 points higher on GSM8K**. It used 3,482 MiB above idle versus 3,570 MiB for 1.7B BF16. The report includes paired intervals, all five configurations, and the accuracy versus memory plot.
+
 The [pilot report](results/pilot/README.md) includes all five configurations, with 50 examples per task and configuration. The headline pair was within 2.5% in measured memory usage above idle.
 
 The main study uses a fixed sample of **1,000 HellaSwag validation rows and 400 GSM8K test rows**. It draws without replacement using seed 42 and uses the same saved original row IDs for every configuration. The earlier full run was stopped and its local answer files were preserved.

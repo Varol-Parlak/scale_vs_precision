@@ -1,0 +1,51 @@
+{
+  "variant": "4B-Q6_K",
+  "model_sha256": "0e331a6d85f7f5e489471838d0da3fe39a28bf4de44b7186f531c4f3dac2dfe3",
+  "llama_cpp": "b13171",
+  "gpu_layers_requested": 99,
+  "server_options": [
+    "-c",
+    "1024",
+    "-np",
+    "1",
+    "--device",
+    "CUDA0",
+    "--fit",
+    "off",
+    "-ctk",
+    "f16",
+    "-ctv",
+    "f16"
+  ],
+  "tasks": {
+    "hellaswag": {
+      "dataset": [
+        "Rowan/hellaswag",
+        "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+        "data/validation-00000-of-00001.parquet"
+      ],
+      "request": {
+        "prompt": "<|im_start|>user\nChoose the most plausible ending. Answer with its letter only.\n\nCONTEXT\nA. OPTION\nB. OPTION\nC. OPTION\nD. OPTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        "temperature": 0,
+        "seed": 42,
+        "n_predict": 1,
+        "cache_prompt": false,
+        "grammar": "root ::= [ABCD]"
+      }
+    },
+    "gsm8k": {
+      "dataset": [
+        "openai/gsm8k",
+        "740312add88f781978c0658806c59bc2815b9866",
+        "main/test-00000-of-00001.parquet"
+      ],
+      "request": {
+        "prompt": "<|im_start|>user\nSolve the problem with brief calculations. End with #### and the final number on its own line.\nExample: Three boxes each hold five pens. How many pens are there?\n3 \u00d7 5 = 15.\n#### 15\n\nQUESTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        "temperature": 0,
+        "seed": 42,
+        "n_predict": 128,
+        "cache_prompt": false
+      }
+    }
+  }
+}
