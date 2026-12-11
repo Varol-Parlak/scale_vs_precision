@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from run import COUNTS, RESULTS, VARIANTS, read_rows
+from run import COUNTS, RESULTS, SAMPLE_COUNTS, VARIANTS, index_rows, read_jsonl, read_rows, sample_manifest
 
 PAIRS = [
     ("4B-Q6_K", "1.7B-BF16"), ("4B-Q4_K_M", "1.7B-BF16"),
@@ -37,6 +37,11 @@ def csv_file(path, rows):
 
 def report(stage):
     folder = RESULTS / stage
+    sampled = stage == "sampled"
+    if sampled:
+        manifest = json.loads((folder / "sample-ids.json").read_text(encoding="utf-8"))
+        if manifest != sample_manifest():
+            raise ValueError("Sample IDs do not match the pinned sample")
     scores, keys, metrics, contrast = {}, {}, [], []
     for variant in VARIANTS:
         out = folder / variant
@@ -47,8 +52,23 @@ def report(stage):
         mem = run["memory"]
         assert mem["samples"] > 0 and mem["peak_mib"] > mem["idle_mib"]
         for task in COUNTS:
-            items = read_rows(out / f"{task}.jsonl")
-            if len(items) != (50 if stage == "pilot" else COUNTS[task]):
+            path = out / f"{task}.jsonl"
+            if sampled:
+                ids = manifest["ids"][task]
+                indexed = index_rows(read_jsonl(path), ids, path)
+                if indexed.keys() != set(ids):
+                    raise ValueError(f"Incomplete sampled IDs in {path}")
+                items = [indexed[i] for i in ids]
+                if any(r.get("source") not in ("pilot", "full", "evaluated") for r in items):
+                    raise ValueError(f"Missing answer provenance in {path}")
+                counts = {name: sum(r["source"] == name for r in items) for name in ("pilot", "full", "evaluated")}
+                reuse = dict(reused=counts["pilot"] + counts["full"], reused_pilot=counts["pilot"],
+                             reused_full=counts["full"], evaluated=counts["evaluated"])
+            else:
+                items = read_rows(path)
+                reuse = {}
+            expected = SAMPLE_COUNTS[task] if sampled else (50 if stage == "pilot" else COUNTS[task])
+            if len(items) != expected:
                 raise ValueError(f"Incomplete {variant} {task}")
             labels = [(r["id"], r["gold"]) for r in items]
             if keys.setdefault(task, labels) != labels:
@@ -63,7 +83,7 @@ def report(stage):
                                 model_bytes=run["model_bytes"], peak_mib=mem["peak_mib"],
                                 adjusted_mib=mem["peak_mib"] - mem["idle_mib"], gpu_layers=run["gpu_layers"],
                                 output_limit_count=sum(task == "gsm8k" and r["generated_tokens"] == 128 for r in items),
-                                pp_tokens_s=pp, tg_tokens_s=tg))
+                                pp_tokens_s=pp, tg_tokens_s=tg, **reuse))
     for task in COUNTS:
         for a, b in PAIRS:
             delta, lo, hi = paired_interval(scores[a, task], scores[b, task])
@@ -82,9 +102,18 @@ def report(stage):
     fig.tight_layout(rect=(0, .10, 1, 1))
     fig.savefig(folder / "accuracy-memory.png", dpi=160)
     plt.close(fig)
-    lines = [f"# {stage.capitalize()} results", "",
-             "| Model | HellaSwag | GSM8K | Weights (GB) | Peak above idle (MiB) | GPU layers | Prompt tok/s | Generation tok/s |",
-             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    lines = ["# Sampled benchmark results" if sampled else f"# {stage.capitalize()} results", ""]
+    if sampled:
+        lines.extend([
+            "All five configurations used the same 1,000 HellaSwag validation rows and 400 GSM8K test rows. "
+            "Rows were sampled without replacement using seed 42 and paired by original row ID. "
+            "The paired bootstrap uses 10,000 resamples within each task. [Sample IDs](sample-ids.json)",
+            "",
+        ])
+    lines.extend([
+        "| Model | HellaSwag | GSM8K | Weights (GB) | Peak above idle (MiB) | GPU layers | Prompt tok/s | Generation tok/s |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ])
     for variant in VARIANTS:
         hs, gsm = [m for m in metrics if m["variant"] == variant]
         lines.append(f"| {variant} | {hs['accuracy_pct']:.2f}% | {gsm['accuracy_pct']:.2f}% | "
@@ -108,11 +137,20 @@ def report(stage):
     for row in contrast:
         lines.append(f"| {row['task']} | {row['a']} | {row['b']} | {row['difference_pp']:+.2f} | "
                      f"{row['low_pp']:+.2f} to {row['high_pp']:+.2f} |")
+    if sampled:
+        lines.extend(["", "## Answer reuse", "",
+                      "| Model | Task | From pilot | From partial full run | Evaluated for sample |",
+                      "| --- | --- | ---: | ---: | ---: |"])
+        for m in metrics:
+            lines.append(f"| {m['variant']} | {m['task']} | {m['reused_pilot']} | {m['reused_full']} | {m['evaluated']} |")
+        reused = sum(m["reused"] for m in metrics)
+        lines.extend(["", f"Reused {reused:,} of {sum(m['n'] for m in metrics):,} answers. "
+                      "The sampled runs measured memory and speed again on all five configurations."])
     lines.extend(["", "[Paired comparisons CSV](contrasts.csv) · [Metrics CSV](metrics.csv)"])
     (folder / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["pilot", "full"])
+    parser.add_argument("stage", choices=["pilot", "full", "sampled"])
     report(parser.parse_args().stage)

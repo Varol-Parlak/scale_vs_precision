@@ -1,0 +1,289 @@
+{
+  "1.7B-BF16": {
+    "settings": {
+      "variant": "1.7B-BF16",
+      "model_sha256": "5ac77b3e94740e3649fad008e4c64ffeb8ba9a0be53dc0129999669df29b3615",
+      "llama_cpp": "b13171",
+      "gpu_layers_requested": 99,
+      "server_options": [
+        "-c",
+        "1024",
+        "-np",
+        "1",
+        "--device",
+        "CUDA0",
+        "--fit",
+        "off",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "tasks": {
+        "hellaswag": {
+          "dataset": [
+            "Rowan/hellaswag",
+            "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+            "data/validation-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nChoose the most plausible ending. Answer with its letter only.\n\nCONTEXT\nA. OPTION\nB. OPTION\nC. OPTION\nD. OPTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 1,
+            "cache_prompt": false,
+            "grammar": "root ::= [ABCD]"
+          }
+        },
+        "gsm8k": {
+          "dataset": [
+            "openai/gsm8k",
+            "740312add88f781978c0658806c59bc2815b9866",
+            "main/test-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nSolve the problem with brief calculations. End with #### and the final number on its own line.\nExample: Three boxes each hold five pens. How many pens are there?\n3 \u00d7 5 = 15.\n#### 15\n\nQUESTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 128,
+            "cache_prompt": false
+          }
+        }
+      }
+    },
+    "files": {
+      "results/pilot/1.7B-BF16/hellaswag.jsonl": "e7a04a61bfc330416e2e759f10b0dec722dc8f892ab3e5b07ceb4b5c3531002a",
+      "results/pilot/1.7B-BF16/gsm8k.jsonl": "8e0d673906e4702c153be2da7f4da9a279eac70a89a5ccc99edf33eb57f9772d",
+      "results/full/1.7B-BF16/hellaswag.jsonl": "1f23f3b5a5748e5341f8ec94cf305d9bad22a923120fa14fe5a5aa890da0da5c",
+      "results/full/1.7B-BF16/gsm8k.jsonl": "ff9487f47205cb37c51bbcd0fee3b89c85ffaf3ce9588de81ba52a3126716d96"
+    }
+  },
+  "1.7B-Q4_K_M": {
+    "settings": {
+      "variant": "1.7B-Q4_K_M",
+      "model_sha256": "c14f28b3b0d8995f83072233dc2b58e934618e167540c3223ce44e8bf89feb62",
+      "llama_cpp": "b13171",
+      "gpu_layers_requested": 99,
+      "server_options": [
+        "-c",
+        "1024",
+        "-np",
+        "1",
+        "--device",
+        "CUDA0",
+        "--fit",
+        "off",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "tasks": {
+        "hellaswag": {
+          "dataset": [
+            "Rowan/hellaswag",
+            "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+            "data/validation-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nChoose the most plausible ending. Answer with its letter only.\n\nCONTEXT\nA. OPTION\nB. OPTION\nC. OPTION\nD. OPTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 1,
+            "cache_prompt": false,
+            "grammar": "root ::= [ABCD]"
+          }
+        },
+        "gsm8k": {
+          "dataset": [
+            "openai/gsm8k",
+            "740312add88f781978c0658806c59bc2815b9866",
+            "main/test-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nSolve the problem with brief calculations. End with #### and the final number on its own line.\nExample: Three boxes each hold five pens. How many pens are there?\n3 \u00d7 5 = 15.\n#### 15\n\nQUESTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 128,
+            "cache_prompt": false
+          }
+        }
+      }
+    },
+    "files": {
+      "results/pilot/1.7B-Q4_K_M/hellaswag.jsonl": "7c62eb4fd8fc47881f9eea6d59723b8dbb5dddab9debdf2084cd0e32e9433430",
+      "results/pilot/1.7B-Q4_K_M/gsm8k.jsonl": "ba9a9de0d55ff94945625bfbb021fd09179d3cdebbaab4610ae4fd79c881dca2"
+    }
+  },
+  "4B-Q6_K": {
+    "settings": {
+      "variant": "4B-Q6_K",
+      "model_sha256": "0e331a6d85f7f5e489471838d0da3fe39a28bf4de44b7186f531c4f3dac2dfe3",
+      "llama_cpp": "b13171",
+      "gpu_layers_requested": 99,
+      "server_options": [
+        "-c",
+        "1024",
+        "-np",
+        "1",
+        "--device",
+        "CUDA0",
+        "--fit",
+        "off",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "tasks": {
+        "hellaswag": {
+          "dataset": [
+            "Rowan/hellaswag",
+            "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+            "data/validation-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nChoose the most plausible ending. Answer with its letter only.\n\nCONTEXT\nA. OPTION\nB. OPTION\nC. OPTION\nD. OPTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 1,
+            "cache_prompt": false,
+            "grammar": "root ::= [ABCD]"
+          }
+        },
+        "gsm8k": {
+          "dataset": [
+            "openai/gsm8k",
+            "740312add88f781978c0658806c59bc2815b9866",
+            "main/test-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nSolve the problem with brief calculations. End with #### and the final number on its own line.\nExample: Three boxes each hold five pens. How many pens are there?\n3 \u00d7 5 = 15.\n#### 15\n\nQUESTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 128,
+            "cache_prompt": false
+          }
+        }
+      }
+    },
+    "files": {
+      "results/pilot/4B-Q6_K/hellaswag.jsonl": "f1d2d152e7bc9fe4173baa28174bfe919e90df0d214210e444e3ef8be2b7b772",
+      "results/pilot/4B-Q6_K/gsm8k.jsonl": "2d53bb7c70d6a368d1266cd4a17b3b7bbbd7304699f217e600c036dd37c04ef7"
+    }
+  },
+  "4B-Q4_K_M": {
+    "settings": {
+      "variant": "4B-Q4_K_M",
+      "model_sha256": "d912ce1d3efb68e00b2b419e211f6da56b65ef84e4ef864dc998115277bd1463",
+      "llama_cpp": "b13171",
+      "gpu_layers_requested": 99,
+      "server_options": [
+        "-c",
+        "1024",
+        "-np",
+        "1",
+        "--device",
+        "CUDA0",
+        "--fit",
+        "off",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "tasks": {
+        "hellaswag": {
+          "dataset": [
+            "Rowan/hellaswag",
+            "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+            "data/validation-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nChoose the most plausible ending. Answer with its letter only.\n\nCONTEXT\nA. OPTION\nB. OPTION\nC. OPTION\nD. OPTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 1,
+            "cache_prompt": false,
+            "grammar": "root ::= [ABCD]"
+          }
+        },
+        "gsm8k": {
+          "dataset": [
+            "openai/gsm8k",
+            "740312add88f781978c0658806c59bc2815b9866",
+            "main/test-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nSolve the problem with brief calculations. End with #### and the final number on its own line.\nExample: Three boxes each hold five pens. How many pens are there?\n3 \u00d7 5 = 15.\n#### 15\n\nQUESTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 128,
+            "cache_prompt": false
+          }
+        }
+      }
+    },
+    "files": {
+      "results/pilot/4B-Q4_K_M/hellaswag.jsonl": "21edd80b40f4db5f92f5a5da07d7fee06f56a07dcfbca8adfcc2d9f3a9f3364a",
+      "results/pilot/4B-Q4_K_M/gsm8k.jsonl": "8c39a885fa23f3338010fc421e93333d11369539cd39f587424af7482425dd1e"
+    }
+  },
+  "4B-BF16": {
+    "settings": {
+      "variant": "4B-BF16",
+      "model_sha256": "6b8b34b25d2daf9daf010cc473a444f1c6155ff1aebb51d7b5bfc0850fd67128",
+      "llama_cpp": "b13171",
+      "gpu_layers_requested": 29,
+      "server_options": [
+        "-c",
+        "1024",
+        "-np",
+        "1",
+        "--device",
+        "CUDA0",
+        "--fit",
+        "off",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "tasks": {
+        "hellaswag": {
+          "dataset": [
+            "Rowan/hellaswag",
+            "218ec52e09a7e7462a5400043bb9a69a41d06b76",
+            "data/validation-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nChoose the most plausible ending. Answer with its letter only.\n\nCONTEXT\nA. OPTION\nB. OPTION\nC. OPTION\nD. OPTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 1,
+            "cache_prompt": false,
+            "grammar": "root ::= [ABCD]"
+          }
+        },
+        "gsm8k": {
+          "dataset": [
+            "openai/gsm8k",
+            "740312add88f781978c0658806c59bc2815b9866",
+            "main/test-00000-of-00001.parquet"
+          ],
+          "request": {
+            "prompt": "<|im_start|>user\nSolve the problem with brief calculations. End with #### and the final number on its own line.\nExample: Three boxes each hold five pens. How many pens are there?\n3 \u00d7 5 = 15.\n#### 15\n\nQUESTION<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+            "temperature": 0,
+            "seed": 42,
+            "n_predict": 128,
+            "cache_prompt": false
+          }
+        }
+      }
+    },
+    "files": {
+      "results/pilot/4B-BF16/hellaswag.jsonl": "171cb6bcd39d2b99f29731d73cdfede9e2251c1a4a255947649d2d672c070e3a",
+      "results/pilot/4B-BF16/gsm8k.jsonl": "89c266f834089bbad3c02726967382241b875ce3d964796386dd96a6fca606f5"
+    }
+  }
+}
