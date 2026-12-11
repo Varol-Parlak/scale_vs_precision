@@ -20,7 +20,7 @@ VARIANTS = ["1.7B-BF16", "1.7B-Q4_K_M", "4B-Q6_K", "4B-Q4_K_M", "4B-BF16"]
 COUNTS = {"hellaswag": 10042, "gsm8k": 1319}
 PROJECT = Path(__file__).resolve().parents[1]
 RESULTS = Path(os.environ.get("SCALE_RESULTS", PROJECT / "results"))
-NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?")
+NUMBER = r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 
 
 def dump(path, obj):
@@ -33,7 +33,12 @@ def prompt_for(task, item):
     if task == "hellaswag":
         options = "\n".join(f"{label}. {s}" for label, s in zip("ABCD", item["endings"], strict=True))
         return f"Choose the most plausible ending. Answer with its letter only.\n\n{item['ctx']}\n{options}"
-    return f"Give only the final numeric answer.\n\n{item['question']}"
+    return (
+        "Solve the problem with brief calculations. End with #### and the final number on its own line.\n"
+        "Example: Three boxes each hold five pens. How many pens are there?\n"
+        "3 × 5 = 15.\n#### 15\n\n"
+        f"{item['question']}"
+    )
 
 
 def score(task, item, answer, truncated):
@@ -42,8 +47,9 @@ def score(task, item, answer, truncated):
         gold = "ABCD"[int(item["label"])]
         return gold, answer == gold
     gold = item["answer"].rsplit("####", 1)[1].strip().replace(",", "")
-    valid = bool(NUMBER.fullmatch(answer)) and not truncated
-    return gold, valid and Decimal(answer.replace(",", "")) == Decimal(gold)
+    final = re.fullmatch(rf"(?:####[ \t]*)?({NUMBER})", answer.rsplit("\n", 1)[-1].strip())
+    valid = final is not None and not truncated
+    return gold, valid and Decimal(final[1].replace(",", "")) == Decimal(gold)
 
 
 def read_rows(path):
@@ -102,12 +108,14 @@ def serve(model, layers, log):
         port = sock.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     command = [str(BIN / "llama-server.exe"), "-m", str(model), "-c", "1024", "-np", "1",
+               "--device", "CUDA0", "--fit", "off", "-lv", "4", "--api-key", "scale-local",
                "-ngl", str(layers), "-ctk", "f16", "-ctv", "f16", "--port", str(port), "--host", "127.0.0.1"]
     with log.open("w", encoding="utf-8") as stream:
         proc = subprocess.Popen(command, stdout=stream, stderr=stream)
         try:
             with requests.Session() as session:
                 session.trust_env = False
+                session.headers["Authorization"] = "Bearer scale-local"
                 for _ in range(600):
                     if proc.poll() is not None:
                         raise RuntimeError(f"Server exited. See {log}")
@@ -133,7 +141,7 @@ def evaluate(session, url, task, items, path):
         for index in range(done, len(items)):
             item = items[index]
             prompt = "<|im_start|>user\n" + prompt_for(task, item) + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
-            params = {"prompt": prompt, "temperature": 0, "seed": 42, "n_predict": 32, "cache_prompt": False}
+            params = {"prompt": prompt, "temperature": 0, "seed": 42, "n_predict": 128, "cache_prompt": False}
             if task == "hellaswag":
                 params.update(grammar='root ::= [ABCD]', n_predict=1)
             response = session.post(url + "/completion", json=params, timeout=180)
@@ -173,7 +181,7 @@ def run(stage, variant):
     placement = re.findall(r"offloaded (\d+/\d+) layers to GPU", log.read_text(encoding="utf-8", errors="replace"))
     if not placement:
         raise RuntimeError(f"Could not verify actual placement in {log}")
-    bench = subprocess.check_output([str(BIN / "llama-bench.exe"), "-m", str(model), "-ngl", str(layers),
+    bench = subprocess.check_output([str(BIN / "llama-bench.exe"), "-m", str(model), "--device", "CUDA0", "-ngl", str(layers),
                                      "-p", "512", "-n", "128", "-r", "5", "-o", "json"], text=True)
     dump(out / "bench.json", json.loads(bench))
     hardware = subprocess.check_output(["nvidia-smi", "-i", "0", "--query-gpu=name,driver_version,memory.total",
