@@ -1,56 +1,48 @@
 # Scale vs. precision
 
-Does dense Qwen3-4B at Q6_K answer more questions correctly than Qwen3-1.7B at BF16 on an 8 GiB RTX 4060 Laptop GPU? The two artifacts are expected to occupy similar storage. Peak device memory, placement and throughput are empirical outcomes.
+**At roughly 3.5 GiB of GPU memory, does a larger quantized model beat a smaller BF16 model?**
 
-In the [sampled benchmark](results/sampled/README.md), 4B Q6_K scored **14.0 percentage points higher on HellaSwag** and **18.5 points higher on GSM8K**. It used 3,482 MiB above idle versus 3,570 MiB for 1.7B BF16. The report includes paired intervals, all five configurations, and the accuracy versus memory plot.
+On an 8 GiB RTX 4060 Laptop GPU, **Qwen3-4B Q6_K beat Qwen3-1.7B BF16 by 14.0 percentage points on HellaSwag and 18.5 points on GSM8K**. It used 88 MiB less peak VRAM above idle. Both runs placed all reported layers on the GPU.
 
-The [pilot report](results/pilot/README.md) includes all five configurations, with 50 examples per task and configuration. The headline pair was within 2.5% in measured memory usage above idle.
+[Full sampled report](results/sampled/README.md) · [Paired comparisons](results/sampled/contrasts.csv) · [Frozen question IDs](results/sampled/sample-ids.json)
 
-The main study uses a fixed sample of **1,000 HellaSwag validation rows and 400 GSM8K test rows**. It draws without replacement using seed 42 and uses the same saved original row IDs for every configuration. The earlier full run was stopped and its local answer files were preserved.
+![Two scatterplots show accuracy versus peak GPU memory above idle for all five configurations on HellaSwag and GSM8K. Both quantized 4B variants score higher than 1.7B BF16 while using less GPU memory.](results/sampled/accuracy-memory.png)
 
-## Protocol
+## Results
 
-| Original post-trained checkpoint | Weight formats |
-| --- | --- |
-| Qwen3-1.7B | BF16, Q4_K_M |
-| Qwen3-4B | BF16, Q6_K, Q4_K_M |
+| Qwen3 configuration | HellaSwag | GSM8K | Peak VRAM above idle | Generation tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| 1.7B BF16 | 64.2% | 55.00% | 3,570 MiB | 66.9 |
+| 1.7B Q4_K_M | 60.1% | 55.25% | 1,324 MiB | 173.9 |
+| **4B Q6_K** | **78.2%** | **73.50%** | **3,482 MiB** | **64.7** |
+| 4B Q4_K_M | 78.5% | 70.25% | 2,712 MiB | 79.0 |
+| 4B BF16 | 78.2% | 75.00% | 6,508 MiB | 16.1 |
 
-Convert each pinned original checkpoint to BF16 GGUF and derive each quant from that file using the same llama.cpp release. Preserve native 16-bit reference weights. Fix the context at 1024 tokens, one server slot, FP16 KV cache, greedy decoding and non-thinking mode. Prefer GPU residency. Record actual placement and flag timings for any partially offloaded configuration.
+- **At similar VRAM, the larger model won on both tasks.** For 4B Q6_K versus 1.7B BF16, the paired 95% interval was +10.7 to +17.3 points on HellaSwag and +14.0 to +23.0 on GSM8K. The memory gap was 2.5%. Generation rates were similar, while 1.7B BF16 processed prompts faster.
+- **Stronger compression saved more memory with a measurable math cost.** The 4B Q4_K_M used 24% less VRAM than 1.7B BF16 and scored higher on both tasks. Against its own 4B BF16 reference, it lost 4.75 points on GSM8K (paired 95% interval −8.00 to −1.50).
+- **The 4B BF16 speed includes CPU offload.** It ran with 29 of 37 layers on the GPU. All other configurations ran with full layer placement on the GPU. [Measurements and timing data](results/sampled/metrics.csv)
 
-- **HellaSwag.** Use the labeled validation split (10,042 examples). Present the supplied context and all four endings in dataset order and select one letter using constrained greedy decoding. Score exact choice accuracy. This instruction-following evaluation differs from the conventional likelihood-of-ending benchmark.
-- **GSM8K.** Use the main test split (1,319 examples). Include one worked example, ask for brief calculations and a final numeric line, and allow up to 128 generated tokens. Compare the final numeric line to the dataset's answer after the last `####`. Count malformed or truncated answers as misses.
-- **Pilot.** Use the first 50 examples of each pinned split for all five variants. Verify IDs, score extraction, placement and telemetry before launching the full evaluation. The pilot is a subset of the final evaluation.
-- **Performance.** Report absolute and baseline-adjusted sampled peak device memory in MiB, actual GPU layers, model file bytes, and prompt processing and generation tokens per second. Use dedicated warmed fixed-shape benchmarks with 512 prompt tokens and 128 generated tokens, five repetitions. Record device memory sampling cadence. Device-wide samples include other GPU activity.
-- **Analysis.** Report per-task sampled accuracy, paired differences in percentage points and percentile 95% intervals from 10,000 paired bootstrap samples (seed 42). Primary contrast is 4B Q6_K minus 1.7B BF16. Also compare each quant to its own BF16 reference, the two BF16 checkpoints, and 4B Q4_K_M to 1.7B BF16. Plot accuracy against measured peak memory. Treat memory footprints as practically matched if their baseline-adjusted peaks differ by at most 10% of the smaller peak.
+## How the experiment works
 
-**Pilot amendment.** The first GSM8K diagnostic on 1.7B BF16 yielded 0/50 exact matches with a direct-answer prompt and a 32-token limit. A numeric-output grammar also produced a floor effect on the diagnostic. The verified pilot and full runs use the same brief worked-example prompt and 128-token limit for all models. The diagnostic rows are excluded from the reported runs.
+Both checkpoints are dense, post-trained models from the same Qwen3 release family. Each quantized variant comes from its own pinned BF16 GGUF. Comparing a quantized model with its own BF16 reference measures the effect of compression. Comparing 4B Q6_K with 1.7B BF16 answers the practical question about what fits in the same memory budget.
 
-## Inputs
+- **Questions.** All five configurations used the same 1,000 HellaSwag validation questions and 400 GSM8K test questions, drawn without replacement with seed 42. HellaSwag uses constrained A–D selection. GSM8K uses one worked example and exact numeric scoring with a 128-token generation limit.
+- **Inference.** llama.cpp build `b13171`, CUDA 12.4, one server slot, a 1,024-token context, an FP16 KV cache, greedy decoding, and Qwen3 thinking mode disabled.
+- **Measurements.** Accuracy differences use 10,000 paired bootstrap resamples of the original question IDs. Peak device VRAM is sampled every 250 ms and reported above the idle baseline. Speed uses five warmed trials with 512 prompt tokens and 128 generated tokens.
 
-| Source | Revision |
-| --- | --- |
-| [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) | `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` |
-| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | `1cfa9a7208912126459214e8b04321603b3df60c` |
-| [HellaSwag](https://huggingface.co/datasets/Rowan/hellaswag) | `218ec52e09a7e7462a5400043bb9a69a41d06b76` |
-| [GSM8K](https://huggingface.co/datasets/openai/gsm8k) | `740312add88f781978c0658806c59bc2815b9866` |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13171) | `b13171`, Windows CUDA 12.4 x64 |
-
-The local cache is `D:\scale_vs_precision\models`. Git tracks code, protocols, item scores and analysis. The weights and local tools live outside the checkout.
+These estimates describe this fixed sample, prompts, and runtime. The report includes every answer and its original question ID. It records the source of the 1,311 answers reused from the pilot and partial full run. [Sampled benchmark files](results/sampled) · [50-question-per-task pilot](results/pilot/README.md)
 
 ## Reproduce on Windows
 
-Use PowerShell, uv, Python 3.12, curl and an NVIDIA GPU with a CUDA 12.4 compatible driver. Allow about 45 GB of free storage for both originals, five GGUFs, dependencies and tools. Run one evaluation process at a time with other GPU workloads closed. For a fresh replication, set `SCALE_RESULTS` to a new directory. The evaluator resumes newline-terminated item records and skips configurations with a complete run manifest.
+Use PowerShell, uv, Python 3.12, curl, and an NVIDIA driver that supports CUDA 12.4. Choose a writable model directory with about 45 GB free. Use a fresh output directory for an independent run or reuse the same output directory to resume.
 
 ```powershell
-.\scripts\setup.ps1
+$env:SCALE_MODELS = 'D:\scale_vs_precision\models'
 $env:SCALE_RESULTS = '.work/replication'
-$py = 'D:\scale_vs_precision\models\venv\Scripts\python.exe'
-& $py scripts/run.py pilot
-& $py scripts/report.py pilot
-& $py scripts/run.py sampled
-& $py scripts/report.py sampled
+.\scripts\setup.ps1 -Models $env:SCALE_MODELS
+$python = Join-Path $env:SCALE_MODELS 'venv\Scripts\python.exe'
+& $python scripts/run.py sampled
+& $python scripts/report.py sampled
 ```
 
-Each split's zero-based row index is the item ID. The JSONL records contain the model response, answer key, correctness and token counts. Per-configuration manifests record placement and sampled memory. The benchmark JSON contains individual timing repetitions. The report calculates each confidence interval by resampling matched questions within one task.
-
-Sampled outputs live under `results/sampled/`. The runner checks the frozen sample IDs, skips completed IDs, and evaluates missing IDs only. It can import matching answers from the project's pilot and partial full-run files. The [reuse manifest](scripts/legacy-reuse.json) ties those files to verified file hashes, GGUF hashes, dataset revisions and evaluation settings. Each sampled row identifies its source. A replication can run without the local full-run files.
+Setup downloads the pinned checkpoints and datasets and creates the GGUFs. The runner uses the frozen original row IDs, checks the evaluation settings when resuming, and evaluates only missing answers. [Input revisions](scripts/prepare.py) · [Reuse manifest](scripts/legacy-reuse.json)
