@@ -1,0 +1,8 @@
+gguf==0.19.0
+matplotlib==3.10.7
+numpy==2.2.6
+protobuf==4.25.9
+pyarrow==21.0.0
+requests==2.34.2
+sentencepiece==0.2.3
+transformers==4.57.6

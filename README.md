@@ -28,3 +28,19 @@ Convert each pinned original checkpoint to BF16 GGUF and derive each quant from 
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13171) | `b13171`, Windows CUDA 12.4 x64 |
 
 The local cache is `D:\scale_vs_precision\models`. Git tracks code, protocols, item scores and analysis. The weights and local tools live outside the checkout.
+
+## Reproduce on Windows
+
+Use PowerShell, uv, Python 3.12, curl and an NVIDIA GPU with a CUDA 12.4 compatible driver. Allow about 45 GB of free storage for both originals, five GGUFs, dependencies and tools. Run one evaluation process at a time with other GPU workloads closed. For a fresh replication, set `SCALE_RESULTS` to a new directory. The evaluator resumes newline-terminated item records and skips configurations with a complete run manifest.
+
+```powershell
+.\scripts\setup.ps1
+$env:SCALE_RESULTS = '.work/replication'
+$py = 'D:\scale_vs_precision\models\venv\Scripts\python.exe'
+& $py scripts/run.py pilot
+& $py scripts/report.py pilot
+& $py scripts/run.py full
+& $py scripts/report.py full
+```
+
+Each split's zero-based row index is the item ID. The JSONL records contain the model response, answer key, correctness and token counts. Per-configuration manifests record placement and sampled memory. The benchmark JSON contains individual timing repetitions. The report calculates each confidence interval by resampling matched questions within one task.
