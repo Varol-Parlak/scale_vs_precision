@@ -2,6 +2,8 @@
 
 Does dense Qwen3-4B at Q6_K answer more questions correctly than Qwen3-1.7B at BF16 on an 8 GiB RTX 4060 Laptop GPU? The two artifacts are expected to occupy similar storage. Peak device memory, placement and throughput are empirical outcomes.
 
+The [pilot report](results/pilot/README.md) includes all five configurations, with 50 examples per task and configuration. The headline pair was within 2.5% in measured memory usage above idle.
+
 ## Protocol
 
 | Original post-trained checkpoint | Weight formats |

@@ -1,0 +1,13 @@
+{
+  "variant": "4B-Q4_K_M",
+  "model_bytes": 2497280480,
+  "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU, 610.91, 8188 MiB",
+  "gpu_layers": "37/37",
+  "context": 1024,
+  "memory": {
+    "idle_mib": 10,
+    "peak_mib": 2720,
+    "samples": 274,
+    "poll_interval_ms": 250
+  }
+}

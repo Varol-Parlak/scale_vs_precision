@@ -62,6 +62,7 @@ def report(stage):
             metrics.append(dict(variant=variant, task=task, n=len(items), accuracy_pct=100 * values.mean(),
                                 model_bytes=run["model_bytes"], peak_mib=mem["peak_mib"],
                                 adjusted_mib=mem["peak_mib"] - mem["idle_mib"], gpu_layers=run["gpu_layers"],
+                                output_limit_count=sum(task == "gsm8k" and r["generated_tokens"] == 128 for r in items),
                                 pp_tokens_s=pp, tg_tokens_s=tg))
     for task in COUNTS:
         for a, b in PAIRS:
@@ -82,12 +83,13 @@ def report(stage):
     fig.savefig(folder / "accuracy-memory.png", dpi=160)
     plt.close(fig)
     lines = [f"# {stage.capitalize()} results", "",
-             "| Model | HellaSwag | GSM8K | Peak above idle (MiB) | GPU layers | Prompt tok/s | Generation tok/s |",
-             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+             "| Model | HellaSwag | GSM8K | Weights (GB) | Peak above idle (MiB) | GPU layers | Prompt tok/s | Generation tok/s |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for variant in VARIANTS:
         hs, gsm = [m for m in metrics if m["variant"] == variant]
         lines.append(f"| {variant} | {hs['accuracy_pct']:.2f}% | {gsm['accuracy_pct']:.2f}% | "
-                     f"{hs['adjusted_mib']} | {hs['gpu_layers']} | {hs['pp_tokens_s']:.1f} | {hs['tg_tokens_s']:.1f} |")
+                     f"{hs['model_bytes'] / 1e9:.2f} | {hs['adjusted_mib']} | {hs['gpu_layers']} | "
+                     f"{hs['pp_tokens_s']:.1f} | {hs['tg_tokens_s']:.1f} |")
     lines.extend(["", "![Accuracy by measured memory](accuracy-memory.png)", "",
                   "## Headline comparison", ""])
     for row in contrast:
@@ -100,7 +102,13 @@ def report(stage):
                   f"This pair {'met' if gap <= 10 else 'exceeded'} the prespecified 10% tolerance.",
                   "", "GPU layers show the actual placement for evaluation. CPU offload affects the 4B BF16 timing. "
                   "Memory samples cover model loading and evaluation. The throughput columns come from dedicated warmed runs.",
-                  "", "[All paired comparisons](contrasts.csv) · [Machine-readable metrics](metrics.csv)"])
+                  "", "## All paired comparisons", "",
+                  "| Task | Configuration A | Configuration B | A minus B (pp) | Paired 95% interval (pp) |",
+                  "| --- | --- | --- | ---: | ---: |"])
+    for row in contrast:
+        lines.append(f"| {row['task']} | {row['a']} | {row['b']} | {row['difference_pp']:+.2f} | "
+                     f"{row['low_pp']:+.2f} to {row['high_pp']:+.2f} |")
+    lines.extend(["", "[Paired comparisons CSV](contrasts.csv) · [Metrics CSV](metrics.csv)"])
     (folder / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

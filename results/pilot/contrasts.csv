@@ -1,0 +1,13 @@
+task,a,b,difference_pp,low_pp,high_pp
+hellaswag,4B-Q6_K,1.7B-BF16,16.0,0.0,32.0
+hellaswag,4B-Q4_K_M,1.7B-BF16,30.0,16.0,46.0
+hellaswag,1.7B-Q4_K_M,1.7B-BF16,0.0,-14.0,14.0
+hellaswag,4B-Q4_K_M,4B-BF16,8.0,-2.0,20.0
+hellaswag,4B-Q6_K,4B-BF16,-6.0,-14.0,0.0
+hellaswag,4B-BF16,1.7B-BF16,22.0,6.0,38.0
+gsm8k,4B-Q6_K,1.7B-BF16,24.0,10.0,38.0
+gsm8k,4B-Q4_K_M,1.7B-BF16,22.0,10.0,36.0
+gsm8k,1.7B-Q4_K_M,1.7B-BF16,6.0,-6.0,20.0
+gsm8k,4B-Q4_K_M,4B-BF16,-8.0,-18.0,0.0
+gsm8k,4B-Q6_K,4B-BF16,-6.0,-14.0,0.0
+gsm8k,4B-BF16,1.7B-BF16,30.0,16.0,46.0
